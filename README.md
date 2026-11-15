@@ -28,6 +28,18 @@ Desenvolvimento do front com hot reload: `npm run dev:server` e `npm run dev:web
 
 No Telegram: envie `/start`, depois uma movimentação ("gastei 250 de diesel ontem") por texto ou áudio, e `/painel` para receber o link do painel.
 
+### Dados de exemplo
+
+Para testar o painel com volume, gere cerca de 45 lançamentos dos últimos 6 meses (todas as categorias, saldo que fica negativo e volta a subir, descrição longa, valores grandes e pequenos):
+
+```bash
+npm run db:seed                          # cria ou substitui os exemplos do único usuário do banco
+npm run db:seed -- --telegram-id=<id>    # se houver mais de um usuário
+npm run db:seed -- --remove              # apaga só os exemplos
+```
+
+O usuário precisa existir antes (envie `/start` ao bot). Os exemplos são marcados com `[exemplo]` no `rawText`, então lançamentos reais nunca são apagados ou substituídos. As datas são relativas ao dia em que o comando roda.
+
 ## Acesso pelo celular (túnel)
 
 Para abrir o painel no celular sem estar na mesma rede, exponha a porta 3000 por um túnel HTTPS e use a URL dele como `PUBLIC_URL` (é ela que vai no link do `/painel`).
