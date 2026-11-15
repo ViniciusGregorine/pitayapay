@@ -1,51 +1,86 @@
 import { useState } from 'react'
 import { CATEGORIES, TRANSACTION_TYPES, TYPE_LABELS, parseAmountToCents, centsToAmountInput } from '@pitayapay/shared'
+import Sheet from './Sheet.jsx'
 
-const COLUMN_COUNT = 6
+const INVALID_AMOUNT_MESSAGE = 'Informe um valor válido, por exemplo 1.250,00.'
 
-export default function EditRow({ transaction, onSave, onCancel }) {
+// Errors stay inside the sheet, which stays open so nothing typed is lost.
+export default function EditRow({ transaction, onSave, onDelete, onClose }) {
   const [form, setForm] = useState({ ...transaction, amount: centsToAmountInput(transaction.amountCents) })
   const [error, setError] = useState(null)
-  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const bind = (field) => ({
     value: form[field],
     onChange: (event) => setForm({ ...form, [field]: event.target.value }),
   })
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-    const amountCents = parseAmountToCents(form.amount)
-    if (!amountCents) return setError('Informe um valor válido, por exemplo 1.250,00.')
-
-    setSaving(true)
+  async function run(action) {
+    setError(null)
+    setBusy(true)
     try {
-      const { type, date, category, description } = form
-      await onSave({ type, amountCents, date, category, description })
+      await action()
     } catch (err) {
       setError(err.message)
-      setSaving(false)
+      setBusy(false)
     }
   }
 
+  function handleSubmit(event) {
+    event.preventDefault()
+    const amountCents = parseAmountToCents(form.amount)
+    if (!amountCents) return setError(INVALID_AMOUNT_MESSAGE)
+
+    const { type, date, category, description } = form
+    run(() => onSave({ type, amountCents, date, category, description }))
+  }
+
   return (
-    <tr className="editing">
-      <td colSpan={COLUMN_COUNT}>
-        <form className="edit-form" onSubmit={handleSubmit}>
-          <input type="date" required aria-label="Data" {...bind('date')} />
-          <select aria-label="Tipo" {...bind('type')}>
+    <Sheet title="Editar lançamento" onClose={onClose}>
+      <form className="stacked-form" onSubmit={handleSubmit}>
+        <label>Data
+          <input type="date" required {...bind('date')} />
+        </label>
+        <label>Tipo
+          <select {...bind('type')}>
             {TRANSACTION_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
           </select>
-          <input inputMode="decimal" required aria-label="Valor (R$)" {...bind('amount')} />
-          <select aria-label="Categoria" {...bind('category')}>
+        </label>
+        <label>Valor (R$)
+          <input inputMode="decimal" required {...bind('amount')} />
+        </label>
+        <label>Categoria
+          <select {...bind('category')}>
             {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
           </select>
-          <input aria-label="Descrição" placeholder="Descrição" {...bind('description')} />
-          <button type="submit" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
-          <button type="button" className="secondary" onClick={onCancel} disabled={saving}>Cancelar</button>
-          {error && <p className="error">{error}</p>}
-        </form>
-      </td>
-    </tr>
+        </label>
+        <label>Descrição
+          <input placeholder="Descrição" {...bind('description')} />
+        </label>
+
+        {error && <p className="error" role="alert">{error}</p>}
+
+        <button type="submit" className="button-block" disabled={busy}>
+          {busy && !confirmingDelete ? 'Salvando…' : 'Salvar'}
+        </button>
+
+        {confirmingDelete ? (
+          <div className="confirm-delete">
+            <p>Excluir este lançamento? Essa ação não pode ser desfeita.</p>
+            <button type="button" className="button-block danger-solid" disabled={busy} onClick={() => run(onDelete)}>
+              {busy ? 'Excluindo…' : 'Sim, excluir'}
+            </button>
+            <button type="button" className="button-block secondary" disabled={busy} onClick={() => setConfirmingDelete(false)}>
+              Não, manter
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="button-block danger" disabled={busy} onClick={() => setConfirmingDelete(true)}>
+            Excluir lançamento
+          </button>
+        )}
+      </form>
+    </Sheet>
   )
 }

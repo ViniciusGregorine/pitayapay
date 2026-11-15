@@ -1,26 +1,51 @@
+import { useState } from 'react'
 import { CATEGORIES, TRANSACTION_TYPES, TYPE_LABELS } from '@pitayapay/shared'
+import Sheet from './Sheet.jsx'
 
 export const NO_FILTERS = { from: '', to: '', type: '', category: '' }
 
-export default function Filters({ filters, onChange }) {
+// Edits a draft; nothing reaches the list until "Aplicar".
+export default function Filters({ filters, onApply, onClose }) {
+  const [draft, setDraft] = useState(filters)
+
   const bind = (field) => ({
-    value: filters[field],
-    onChange: (event) => onChange({ ...filters, [field]: event.target.value }),
+    value: draft[field],
+    onChange: (event) => setDraft({ ...draft, [field]: event.target.value }),
   })
 
   return (
-    <section className="filters" aria-label="Filtros">
-      <label>De <input type="date" max={filters.to || undefined} {...bind('from')} /></label>
-      <label>Até <input type="date" min={filters.from || undefined} {...bind('to')} /></label>
-      <select aria-label="Tipo" {...bind('type')}>
-        <option value="">Receitas e despesas</option>
-        {TRANSACTION_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
-      </select>
-      <select aria-label="Categoria" {...bind('category')}>
-        <option value="">Todas as categorias</option>
-        {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
-      </select>
-      <button type="button" className="secondary" onClick={() => onChange(NO_FILTERS)}>Limpar filtros</button>
-    </section>
+    <Sheet title="Filtros" onClose={onClose}>
+      <form
+        className="stacked-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onApply(draft)
+        }}
+      >
+        <label>De
+          <input type="date" max={draft.to || undefined} {...bind('from')} />
+        </label>
+        <label>Até
+          <input type="date" min={draft.from || undefined} {...bind('to')} />
+        </label>
+        <label>Tipo
+          <select {...bind('type')}>
+            <option value="">Receitas e despesas</option>
+            {TRANSACTION_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
+          </select>
+        </label>
+        <label>Categoria
+          <select {...bind('category')}>
+            <option value="">Todas as categorias</option>
+            {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+          </select>
+        </label>
+
+        <button type="submit" className="button-block">Aplicar filtros</button>
+        <button type="button" className="button-block secondary" onClick={() => setDraft(NO_FILTERS)}>
+          Limpar campos
+        </button>
+      </form>
+    </Sheet>
   )
 }
