@@ -4,6 +4,7 @@ import { loginFromUrl, hasSession, fetchTransactions, updateTransaction, deleteT
 import EditRow from './EditRow.jsx'
 import Filters, { NO_FILTERS } from './Filters.jsx'
 import TransactionList from './TransactionList.jsx'
+import logo from './assets/pitayapay-logo.png'
 
 const NO_SESSION_MESSAGE = 'Envie /painel para o bot no Telegram para receber seu link de acesso.'
 
@@ -85,7 +86,11 @@ export default function App() {
   return (
     <>
       <header className="app-header">
-        <h1>🌵 PitayaPay</h1>
+        <h1 className="brand">
+          <span className="logo-crop">
+            <img src={logo} alt="pitayapay" className="logo" />
+          </span>
+        </h1>
         {data && (
           <button type="button" className="filter-button secondary" onClick={() => setFiltersOpen(true)}>
             Filtros{activeFilterCount > 0 && ` (${activeFilterCount})`}

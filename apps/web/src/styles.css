@@ -1,14 +1,35 @@
 /* Mobile first: base styles target phones; min-width queries only enlarge the layout. */
 
+/* Brand palette (pitayapay): rosa-pitaya leads, ameixa gives contrast, verde-folha is support. */
 :root {
-  --color-bg: #fafafa;
-  --color-surface: #fff;
-  --color-border: #e5e5e5;
-  --color-text: #222;
-  --color-muted: #666;
-  --color-primary: #1a7f37;
-  --color-income: #1a7f37;
-  --color-expense: #c62828;
+  --color-brand: #d62d79;
+  --color-brand-hover: #b82265;
+  --color-brand-soft: #fce8f1;
+  --color-brand-strong: #a61e5c;
+  --color-plum: #302335;
+  --color-leaf: #569743;
+  --color-pulp: #ffffff;
+
+  --color-bg: #faf7fa;
+  --color-surface: var(--color-pulp);
+  --color-border: #e5dde5;
+  --color-text: var(--color-plum);
+  --color-muted: #655b69;
+
+  /* Functional colors carry state meaning and are kept apart from the brand. */
+  --color-success: #287a45;
+  --color-success-soft: #eaf5ec;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4db;
+  --color-error: #b83232;
+  --color-error-soft: #fdecec;
+  --color-info: #285ea8;
+  --color-info-soft: #ebf2fc;
+
+  /* Income is green (success) and expense is red (error), as the product asks for signaling. */
+  --color-income: var(--color-success);
+  --color-expense: var(--color-error);
+
   --radius: 10px;
   --touch-target: 44px;
   --space: 0.75rem;
@@ -49,8 +70,30 @@ h2 {
   border-bottom: 1px solid var(--color-border);
 }
 
-.app-header h1 {
-  font-size: 1.25rem;
+/* The PNG has wide white margins, so it is cropped here: the drawing fills the box and the margins are hidden.
+   Fractions are the drawing's share of the image (left 7.3%, top 31.4%, width 85.5%, height 35.4%). */
+.brand {
+  --logo-height: 48px;
+  --image-height: calc(var(--logo-height) / 0.354);
+  --image-width: calc(var(--image-height) * 1.5);
+  display: flex;
+  align-items: center;
+}
+
+.logo-crop {
+  position: relative;
+  width: calc(var(--image-width) * 0.855);
+  height: var(--logo-height);
+  overflow: hidden;
+}
+
+.logo {
+  position: absolute;
+  left: calc(var(--image-width) * -0.073);
+  top: calc(var(--image-height) * -0.314);
+  height: var(--image-height);
+  width: auto;
+  max-width: none;
 }
 
 .filter-button {
@@ -71,7 +114,7 @@ main {
 }
 
 .error {
-  color: var(--color-expense);
+  color: var(--color-error);
 }
 
 /* ---------- Totals ---------- */
@@ -135,7 +178,7 @@ main {
   font-size: 0.875rem;
   font-weight: 600;
   text-transform: capitalize;
-  color: var(--color-muted);
+  color: var(--color-plum);
   background: var(--color-bg);
 }
 
@@ -172,7 +215,7 @@ main {
 }
 
 .transaction-card:active {
-  background: #f3f3f3;
+  background: var(--color-bg);
 }
 
 .card-top {
@@ -208,15 +251,29 @@ main {
 
 /* ---------- Buttons and inputs ---------- */
 
+/* Primary: rosa-pitaya with white text. Secondary: rosa suave with deep-rosa text. */
 button {
   min-height: var(--touch-target);
   padding: 0.5rem 1rem;
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-brand);
   border-radius: 8px;
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--color-brand);
+  color: var(--color-pulp);
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--color-brand-hover);
+  background: var(--color-brand-hover);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-brand-soft);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -225,20 +282,36 @@ button:disabled {
 }
 
 button.secondary {
-  border-color: #ccc;
-  background: var(--color-surface);
-  color: var(--color-text);
+  border-color: var(--color-brand-soft);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-strong);
 }
 
+button.secondary:hover:not(:disabled) {
+  border-color: #f7d0e4;
+  background: #f7d0e4;
+}
+
+/* Destructive actions use the functional error color, not the brand. */
 button.danger {
-  border-color: var(--color-expense);
+  border-color: var(--color-error);
   background: var(--color-surface);
-  color: var(--color-expense);
+  color: var(--color-error);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--color-error);
+  background: var(--color-error-soft);
 }
 
 button.danger-solid {
-  border-color: var(--color-expense);
-  background: var(--color-expense);
+  border-color: var(--color-error);
+  background: var(--color-error);
+}
+
+button.danger-solid:hover:not(:disabled) {
+  border-color: #9c2828;
+  background: #9c2828;
 }
 
 button.button-block {
@@ -258,7 +331,7 @@ select {
   width: 100%;
   min-height: var(--touch-target);
   padding: 0.5rem 0.625rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -319,13 +392,13 @@ select {
   flex-direction: column;
   gap: 0.5rem;
   padding: var(--space);
-  border: 1px solid var(--color-expense);
+  border: 1px solid var(--color-error);
   border-radius: var(--radius);
 }
 
 .confirm-delete p {
   margin: 0 0 0.25rem;
-  color: var(--color-expense);
+  color: var(--color-error);
 }
 
 /* ---------- Larger screens ---------- */
