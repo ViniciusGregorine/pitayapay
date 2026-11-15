@@ -70,30 +70,16 @@ h2 {
   border-bottom: 1px solid var(--color-border);
 }
 
-/* The PNG has wide white margins, so it is cropped here: the drawing fills the box and the margins are hidden.
-   Fractions are the drawing's share of the image (left 7.3%, top 31.4%, width 85.5%, height 35.4%). */
 .brand {
-  --logo-height: 48px;
-  --image-height: calc(var(--logo-height) / 0.354);
-  --image-width: calc(var(--image-height) * 1.5);
   display: flex;
   align-items: center;
 }
 
-.logo-crop {
-  position: relative;
-  width: calc(var(--image-width) * 0.855);
-  height: var(--logo-height);
-  overflow: hidden;
-}
-
+/* The header asset is already cropped and exported at 2x (96px tall), so it stays sharp at 48px. */
 .logo {
-  position: absolute;
-  left: calc(var(--image-width) * -0.073);
-  top: calc(var(--image-height) * -0.314);
-  height: var(--image-height);
+  display: block;
+  height: 48px;
   width: auto;
-  max-width: none;
 }
 
 .filter-button {
@@ -276,10 +262,11 @@ button:hover:not(:disabled) {
   background: var(--color-brand-hover);
 }
 
+/* Rosa-pitaya has 4.7:1 contrast on white; a focus ring needs at least 3:1 to be seen. */
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid var(--color-brand-soft);
+  outline: 3px solid var(--color-brand);
   outline-offset: 2px;
 }
 
@@ -406,6 +393,118 @@ select {
 .confirm-delete p {
   margin: 0 0 0.25rem;
   color: var(--color-error);
+}
+
+/* ---------- Balance chart ---------- */
+
+/* Single series: no legend, the header names what is plotted. Ink is plum; the area is the same hue at 10%. */
+.balance-chart {
+  margin-bottom: 1rem;
+  padding: var(--space);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space);
+  margin-bottom: 0.5rem;
+}
+
+.chart-header h2 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.chart-header strong {
+  font-size: 1.125rem;
+}
+
+.chart-plot {
+  position: relative;
+  height: 160px;
+  /* Vertical page scroll still works over the chart; horizontal drags scrub the readout. */
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.chart-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-baseline {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--color-plum);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-area {
+  fill: rgba(48, 35, 53, 0.1);
+}
+
+.chart-end-dot,
+.chart-hover-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-plum);
+  /* 2px surface ring keeps the dot readable where it crosses the line. */
+  box-shadow: 0 0 0 2px var(--color-surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.chart-crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-muted);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(48, 35, 53, 0.12);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip-date {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
 }
 
 /* ---------- Larger screens ---------- */

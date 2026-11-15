@@ -6,7 +6,7 @@ Controle financeiro para pequenos agricultores e micro-empresas: o usuário mand
 
 ```
 apps/server     Fastify + grammY (long polling) + LLM + rotas /api
-apps/web        Vite + React — painel somente-leitura
+apps/web        Vite + React — painel mobile first (lançamentos, filtros, edição, gráfico de saldo)
 packages/shared Categorias, rótulos e formatação reutilizados
 prisma/         Schema SQLite
 ```

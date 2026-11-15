@@ -22,10 +22,10 @@ Legenda: ✅ implementado · 🟡 parcial/simplificado · 🔁 substituído por 
 | RF11 — Editar campos identificados pela IA | 🟡 | Botão ✏️ Corrigir: o usuário descreve a correção em texto livre e a IA refaz a extração a partir da anterior. Não há edição campo a campo. |
 | RF12 — Só vale após confirmação | ✅ | Só o botão ✅ Confirmar grava em `Transaction`; antes disso é um `Draft`. Confirmar e salvar acontecem na mesma transação de banco. |
 | RF13 — Aprender com correções | ⏸️ | O texto original e as correções ficam em `rawText`, mas não são usados para treinar/ajustar classificações. |
-| RF14 — Listagem de lançamentos | 🟡 | Painel web com Data, Tipo, Valor, Categoria e Descrição + totais de Receitas, Despesas e Saldo. Sem coluna Atividade. |
+| RF14 — Listagem de lançamentos | 🟡 | Painel web mobile first: cada lançamento é um cartão com Data, Tipo, Valor, Categoria e Descrição, agrupado por mês, + totais de Receitas, Despesas e Saldo e gráfico do saldo no período. Sem Atividade. |
 | RF15 — Filtros | 🟡 | Filtros no painel por Período (de/até), Receita/Despesa e Categoria; os totais seguem o filtro. `GET /api/transactions?from=&to=&type=&category=`. Sem filtro por Atividade, que depende do RF08. |
-| RF16 — Alterar lançamento salvo | ✅ | Botão **Editar** em cada linha do painel abre um formulário na própria linha (tipo, valor, data, categoria, descrição). `PUT /api/transactions/:id`. |
-| RF17 — Excluir lançamento | ✅ | Botão **Excluir** em cada linha, com confirmação. `DELETE /api/transactions/:id`. A exclusão é definitiva. |
+| RF16 — Alterar lançamento salvo | ✅ | Tocar no cartão do lançamento abre uma folha inferior (no desktop, um diálogo) com o formulário (tipo, valor, data, categoria, descrição). `PUT /api/transactions/:id`. |
+| RF17 — Excluir lançamento | ✅ | Botão **Excluir lançamento** na folha de edição, com confirmação na própria folha. `DELETE /api/transactions/:id`. A exclusão é definitiva. |
 | RF18–RF22 — Chat financeiro com IA | ⏸️ | — |
 
 **Resumo:** os requisitos M1–M5 do MVP estão cobertos (RF04, RF06, RF07, RF09–RF12, RF14, em versão simplificada). RF01/RF02 foram substituídos pelo login via Telegram. RF15 (parcial), RF16 e RF17 foram adicionados depois do MVP, pelo painel web, e o RF05 pelo bot. Os demais ficam para depois do MVP.
@@ -80,7 +80,7 @@ O Prisma 7+ exige driver adapters e `prisma.config.ts`, o que adiciona complexid
 - **Dono checado na própria query** (`where: { id, userId }`): lançamento de outro usuário e lançamento inexistente respondem igual, `404`, sem revelar que o id existe. O tratamento de "não encontrado" do Prisma (`P2025`) ficou em `nullIfNotFound` (`db/client.js`), usado também pelo magic link.
 - **Erros de validação em português:** um error handler devolve `400 { error: "Dados inválidos…" }`, no mesmo formato `{ error }` das outras rotas. Erros inesperados continuam como `500` e são logados.
 - **Valor digitado em reais, convertido sem float:** `parseAmountToCents` (`packages/shared`) aceita `250`, `250,10`, `1.250,10` e `12.5`, e rejeita zero, negativos e formatos ambíguos. O front valida antes de enviar; o servidor valida de novo.
-- **Exclusão definitiva** (sem lixeira/soft delete), com confirmação no navegador. Após salvar ou excluir, o painel recarrega a lista para os totais virem do servidor.
+- **Exclusão definitiva** (sem lixeira/soft delete), com confirmação na própria folha de edição, sem `window.confirm` (pouco confiável no navegador interno do Telegram). Após salvar ou excluir, o painel recarrega a lista para os totais virem do servidor; se o recarregamento falhar, o erro aparece na tela principal, porque a folha já foi fechada.
 - **Sessão só é descartada em `401`:** um erro de validação não desloga o usuário.
 
 ### Autenticação
@@ -105,7 +105,7 @@ O Prisma 7+ exige driver adapters e `prisma.config.ts`, o que adiciona complexid
 - **Período inclusivo:** `from` e `to` são `AAAA-MM-DD` e incluem os dois dias. Como a data é guardada à meia-noite UTC, basta `gte`/`lte` sem conversão de fuso.
 - **Mesma validação da edição:** tipo e categoria só das listas de `packages/shared`, datas reais; valor inválido → `400 Dados inválidos`. Parâmetros desconhecidos são descartados, como os campos extras do `PUT`.
 - **Sem filtro por Atividade:** o lançamento ainda não tem atividade (RF08 fora do escopo). Entra quando o RF08 for implementado.
-- No front, os filtros recarregam a lista a cada mudança; uma resposta que chega depois de o filtro mudar de novo é descartada.
+- No front, os filtros ficam numa folha e só valem ao tocar em **Aplicar filtros**; o botão do cabeçalho mostra quantos estão ativos. Uma resposta que chega depois de o filtro mudar de novo é descartada.
 
 ### Registro por áudio (RF05)
 - **Áudio vira texto e segue o fluxo do texto:** depois da transcrição, nada muda (extração, rascunho, botões, gravação). Corrigir por áudio funciona sem código extra, porque o rascunho pendente absorve a próxima mensagem, seja texto ou voz.
@@ -117,3 +117,12 @@ O Prisma 7+ exige driver adapters e `prisma.config.ts`, o que adiciona complexid
 - **Só mensagens de voz** (`message:voice`, gravadas no app). Arquivos de áudio anexados não são tratados (YAGNI).
 - **O áudio não é guardado:** `rawText` recebe a transcrição; o schema não mudou.
 - **Erros explícitos:** falha no download ou na transcrição é logada e responde com mensagem amigável, sem criar rascunho; transcrição vazia pede para repetir sem chamar a LLM. O download do arquivo usa uma URL com o token do bot, então o erro de download nunca inclui a URL.
+
+### Painel mobile first e identidade visual
+- **Celular primeiro:** o painel é usado principalmente no celular. O CSS base é para celular, e `@media (min-width: 768px)` só alarga o layout. Alvos de toque têm 44 px, e campos usam fonte de 16 px, o que evita o zoom automático do iOS ao focar.
+- **Cartões em vez de tabela:** uma tabela de 6 colunas não cabe em 360 px. Cada lançamento é um cartão (descrição e valor; data, tipo e categoria), agrupado por mês. Tocar no cartão abre a edição, e o menu ⋯ por linha foi removido.
+- **Folhas inferiores** (`Sheet.jsx`) para edição e filtros; no desktop viram um diálogo centralizado.
+- **Paleta pitayapay** em variáveis CSS (`:root` de `styles.css`): rosa-pitaya nas ações principais, ameixa no texto, e cores funcionais (sucesso, atenção, erro, informação) separadas da marca. O foco do teclado usa rosa-pitaya (contraste 4,7:1 sobre branco).
+- **Despesa em vermelho:** receitas usam o verde de sucesso e despesas, o vermelho de erro, por decisão de produto, embora o guia da marca diga que "despesa não é erro". O tipo também aparece em texto no cartão, para não depender só da cor.
+- **Logo:** `assets/pitayapay-logo-header.png` é o original (`pitayapay-logo.png`, 1536×1024, 195 KB) recortado e exportado em 2x para o cabeçalho (356×96, 25 KB). O original fica como fonte para outras exportações e não entra no build, porque não é importado.
+- **Gráfico de saldo** (`BalanceChart.jsx`): SVG próprio, sem biblioteca de gráficos. Mostra o saldo acumulado, dia a dia, dos lançamentos listados. Com filtro de período, começa em zero no primeiro lançamento do período; por isso o título é "Saldo no período".

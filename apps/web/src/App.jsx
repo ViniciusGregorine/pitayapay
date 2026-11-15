@@ -4,9 +4,11 @@ import { loginFromUrl, hasSession, fetchTransactions, updateTransaction, deleteT
 import EditRow from './EditRow.jsx'
 import Filters, { NO_FILTERS } from './Filters.jsx'
 import TransactionList from './TransactionList.jsx'
-import logo from './assets/pitayapay-logo.png'
+import BalanceChart from './BalanceChart.jsx'
+import logo from './assets/pitayapay-logo-header.png'
 
 const NO_SESSION_MESSAGE = 'Envie /painel para o bot no Telegram para receber seu link de acesso.'
+const RELOAD_FAILED_MESSAGE = 'Não foi possível atualizar a lista.'
 
 function Totals({ totals }) {
   const balance = totals.incomeCents - totals.expenseCents
@@ -63,11 +65,17 @@ export default function App() {
     }
   }, [filters])
 
+  // Runs after the sheet is already closed, so a failure is shown on the main screen instead of being lost with it.
   async function reload() {
-    setData(await fetchTransactions(filters))
+    try {
+      setData(await fetchTransactions(filters))
+      setError(null)
+    } catch (err) {
+      setError(`${RELOAD_FAILED_MESSAGE} ${err.message}`)
+    }
   }
 
-  // Errors are thrown back to the edit sheet, which stays open so nothing typed is lost.
+  // Save/delete errors are thrown back to the edit sheet, which stays open so nothing typed is lost.
   async function handleSave(id, fields) {
     await updateTransaction(id, fields)
     setEditingId(null)
@@ -87,9 +95,7 @@ export default function App() {
     <>
       <header className="app-header">
         <h1 className="brand">
-          <span className="logo-crop">
-            <img src={logo} alt="pitayapay" className="logo" />
-          </span>
+          <img src={logo} alt="pitayapay" className="logo" width="178" height="48" />
         </h1>
         {data && (
           <button type="button" className="filter-button secondary" onClick={() => setFiltersOpen(true)}>
@@ -104,6 +110,7 @@ export default function App() {
         {data && (
           <>
             <Totals totals={data.totals} />
+            <BalanceChart transactions={data.transactions} />
             <TransactionList
               transactions={data.transactions}
               filtered={activeFilterCount > 0}
