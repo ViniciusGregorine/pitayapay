@@ -214,8 +214,15 @@ main {
   border-left-color: var(--color-expense);
 }
 
-.transaction-card:active {
+/* Cards are buttons, so the global brand hover would paint them pink. Keep them neutral: the text must stay readable. */
+button.transaction-card:hover:not(:disabled),
+button.transaction-card:active:not(:disabled) {
+  /* Only the non-type borders change, so the income/expense left border stays visible. */
+  border-top-color: var(--color-border);
+  border-right-color: var(--color-border);
+  border-bottom-color: var(--color-border);
   background: var(--color-bg);
+  box-shadow: 0 2px 6px rgba(48, 35, 53, 0.08);
 }
 
 .card-top {
